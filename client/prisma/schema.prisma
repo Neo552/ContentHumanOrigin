@@ -1,0 +1,95 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  password      String
+  emailVerified DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  application   Application?
+
+  @@map("users")
+}
+
+model Application {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Step 1: Basic Info
+  artistName    String
+  contentType   String  // YouTuber, Author, Podcaster, etc.
+
+  // Step 2: Content & Portfolio
+  topics        String  // JSON array of topics/niches
+  portfolioLinks String  // JSON array of portfolio URLs
+  contentExamples String // JSON array of 3-5 best work examples
+
+  // Step 3: AI Transparency
+  aiUsageDescription String?  // How they use AI
+  aiTools           String  // JSON array of AI tools
+
+  // Step 4: Verification (Private)
+  realName      String
+  verificationProof String?  // Link to social media mention or other proof
+
+  // Step 5: Manifest Acceptance
+  manifestAccepted Boolean @default(false)
+  manifestAcceptedAt DateTime?
+
+  // Admin Review
+  status        ApplicationStatus @default(PENDING)
+  reviewNotes   String?
+  reviewedAt    DateTime?
+  reviewedBy    String?
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@map("applications")
+}
+
+enum ApplicationStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+}
+
+model CreatorProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+
+  // Public Information
+  artistName    String
+  contentType   String
+  topics        String  // JSON array
+  portfolioLinks String  // JSON array
+  aiUsageDescription String?
+  aiTools       String  // JSON array
+
+  // Badge Information
+  badgeId       String   @unique
+  embedCode     String
+
+  // Stats
+  verified      Boolean  @default(false)
+  verifiedAt    DateTime?
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@map("creator_profiles")
+}
