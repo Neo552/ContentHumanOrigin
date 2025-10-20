@@ -1,10 +1,10 @@
-# Content Human Origin - Technical Documentation
+# Human Origin Content - Technical Documentation
 
 This document provides detailed technical information for AI assistants working on this project.
 
 ## Project Overview
 
-**Content Human Origin (CHO)** is a full-stack Next.js application for certifying human-created content in the age of AI mass production. It's a non-profit initiative to help creators distinguish their authentic work from AI-generated content.
+**Human Origin Content (HOC)** is a full-stack Next.js application for certifying human-created content in the age of AI mass production. It's a non-profit initiative to help creators distinguish their authentic work from AI-generated content.
 
 ## Current Tech Stack (October 2025)
 
@@ -24,10 +24,16 @@ This document provides detailed technical information for AI assistants working 
 - **next-intl 4.3.12** for i18n (German & English)
 - Translation files in `messages/de.json` and `messages/en.json`
 
+### Content Management
+- **Markdown-based content system** for manifest and legal pages
+- **react-markdown** with **remark-gfm** for parsing
+- **gray-matter** for frontmatter support
+- Content stored in `content/` folder as `.md` files
+
 ### Planned
-- **NextAuth.js** for authentication
+- **NextAuth.js** for authentication (partially implemented)
 - **Stripe** for payments
-- **bcryptjs** for password hashing
+- **bcryptjs** for password hashing (implemented)
 
 ## Architecture Decisions
 
@@ -44,7 +50,7 @@ This document provides detailed technical information for AI assistants working 
 ✅ Server Actions instead of REST API
 ✅ Server Components where possible
 ✅ Client Components only when needed
-✅ SQLite with Prisma in `/client`
+✅ SQLite with Prisma (file-based database)
 
 **Benefits:**
 - Less complexity
@@ -66,18 +72,18 @@ For MVP/development simplicity:
 ## Project Structure
 
 ```
-/client/                          # Full-stack Next.js app
+human-origin-content/             # Full-stack Next.js app
 ├── src/
 │   ├── app/                     # Next.js App Router
 │   │   ├── [locale]/           # Internationalized routes
 │   │   │   ├── page.tsx        # Landing page
 │   │   │   ├── layout.tsx      # Root layout (no Redux!)
 │   │   │   ├── apply/          # Multi-step application
-│   │   │   ├── manifest/       # CHO Manifest page
+│   │   │   ├── manifest/       # HOC Manifest page
 │   │   │   └── legal/          # Privacy, Terms, Impressum
 │   │   ├── layout.tsx          # App root
 │   │   └── page.tsx            # Root redirect
-│   ├── actions/                # Server Actions (NEW!)
+│   ├── actions/                # Server Actions
 │   │   └── application.ts      # Application submission
 │   ├── components/
 │   │   ├── application/        # Application form (5 steps)
@@ -93,14 +99,25 @@ For MVP/development simplicity:
 │   ├── schema.prisma          # Database schema
 │   ├── migrations/            # Prisma migrations (gitignored)
 │   └── database/              # SQLite DB (gitignored)
+├── content/                 # Markdown content files
+│   ├── manifest/            # Manifest markdown files
+│   │   ├── de.md           # German manifest
+│   │   └── en.md           # English manifest
+│   └── legal/              # Legal pages markdown files
+│       ├── privacy-de.md   # German privacy policy
+│       ├── privacy-en.md   # English privacy policy
+│       ├── terms-de.md     # German terms of service
+│       ├── terms-en.md     # English terms of service
+│       ├── impressum-de.md # German impressum
+│       └── impressum-en.md # English impressum (legal notice)
 ├── messages/
-│   ├── de.json               # German translations
-│   └── en.json               # English translations
-├── public/                   # Static assets
-├── .env                     # Environment variables (gitignored)
+│   ├── de.json             # German translations
+│   └── en.json             # English translations
+├── public/                 # Static assets
+├── .env                    # Environment variables (gitignored)
 ├── .env.example            # Environment template
 ├── package.json
-└── tailwind.config.js
+└── next.config.ts
 ```
 
 ## Database Schema
@@ -223,7 +240,7 @@ const topics = JSON.parse(app.topics) as string[];
 - Verification Proof (optional link to social media post)
 
 **Step 5: Manifest**
-- Display CHO Manifest
+- Display HOC Manifest
 - Checkbox for acceptance
 
 ### Form Component Structure
@@ -303,6 +320,152 @@ Usage:
 t('landing.content_types').split('|')
 ```
 
+## Markdown Content Management
+
+### Overview
+
+The manifest and legal pages use a **markdown-based content management system** to allow easy editing of content without touching React components.
+
+### Structure
+
+Content is stored in `content/` folder:
+
+```
+content/
+├── manifest/
+│   ├── de.md          # German manifest
+│   └── en.md          # English manifest
+└── legal/
+    ├── privacy-de.md  # German privacy policy
+    ├── privacy-en.md  # English privacy policy
+    ├── terms-de.md    # German terms of service
+    ├── terms-en.md    # English terms of service
+    ├── impressum-de.md # German impressum
+    └── impressum-en.md # English impressum
+```
+
+### Markdown Parser Utility
+
+`src/lib/markdown.ts`:
+```typescript
+import fs from 'fs';
+import path from 'path';
+import matter from 'gray-matter';
+
+export async function getMarkdownContent(folder: string, filename: string) {
+  const filePath = path.join(process.cwd(), 'content', folder, `${filename}.md`);
+
+  try {
+    const fileContents = fs.readFileSync(filePath, 'utf8');
+    const { data, content } = matter(fileContents);
+
+    return {
+      frontmatter: data,
+      content,
+    };
+  } catch (error) {
+    console.error(`Error reading markdown file: ${filePath}`, error);
+    return {
+      frontmatter: {},
+      content: '',
+    };
+  }
+}
+```
+
+### Usage in Pages
+
+Pages are **Server Components** that read markdown files at build/request time:
+
+```typescript
+import { getMarkdownContent } from '@/lib/markdown';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+
+export default async function ManifestPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const { content } = await getMarkdownContent('manifest', locale);
+
+  return (
+    <div>
+      <article className="prose prose-lg">
+        <ReactMarkdown remarkPlugins={[remarkGfm]}>
+          {content}
+        </ReactMarkdown>
+      </article>
+    </div>
+  );
+}
+```
+
+### Custom Component Renderers
+
+The manifest page uses custom React components for special markdown elements:
+
+```typescript
+<ReactMarkdown
+  remarkPlugins={[remarkGfm]}
+  components={{
+    h2: ({ children, ...props }) => {
+      const text = String(children);
+      const isPrinciple = /^\d+\./.test(text);
+
+      if (isPrinciple) {
+        const number = text.match(/^(\d+)\./)?.[1];
+        const title = text.replace(/^\d+\.\s*/, '');
+
+        return (
+          <div className="rounded-2xl p-8 shadow-sm border bg-white">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 bg-primary-600 text-white rounded-xl flex items-center justify-center font-bold text-xl">
+                {number}
+              </div>
+              <div className="flex-1">
+                <h2 className="text-xl sm:text-2xl font-bold text-gray-900">{title}</h2>
+              </div>
+            </div>
+          </div>
+        );
+      }
+      return <h2 {...props}>{children}</h2>;
+    },
+    // ... other custom components
+  }}
+>
+  {content}
+</ReactMarkdown>
+```
+
+### Why Markdown?
+
+**Benefits:**
+- ✅ Non-technical users can edit content
+- ✅ Content separated from presentation logic
+- ✅ Easy version control with git
+- ✅ Supports rich formatting (headings, lists, links, etc.)
+- ✅ No need to rebuild components for content changes
+- ✅ i18n-friendly (separate files per language)
+
+**Trade-offs:**
+- ⚠️ Requires Server Components (can't use fs in Client Components)
+- ⚠️ No real-time CMS (need to redeploy for changes)
+
+### Adding New Markdown Content
+
+1. Create markdown file in `content/` folder
+2. Create page component that uses `getMarkdownContent()`
+3. Add custom component renderers if needed
+4. Style with Tailwind prose classes
+
+Example:
+```bash
+# Create content file
+echo "# My New Page\n\nContent here..." > content/pages/new-page-en.md
+
+# Create page component
+# src/app/[locale]/new-page/page.tsx
+```
+
 ## Key Features Implemented
 
 ### Landing Page
@@ -314,27 +477,34 @@ t('landing.content_types').split('|')
 - ✅ Smooth section scrolling (#how-it-works)
 
 ### Manifest Page
+- ✅ Markdown-based content system
 - ✅ Standalone manifest presentation
-- ✅ All 6 CHO principles
+- ✅ All 8 HOC principles
+- ✅ Custom styled numbered cards for principles
+- ✅ Bilingual (German & English)
 
 ### Application Flow
-- ✅ 5-step multi-step form
+- ✅ 6-step multi-step form (with email-first flow)
 - ✅ Progress indicator
 - ✅ Form validation
 - ✅ Server Action submission
 - ✅ Success/Error feedback
+- ✅ Auto-verification for join flow
 
 ### Legal Pages
+- ✅ Markdown-based content system
 - ✅ Privacy Policy (GDPR-compliant)
 - ✅ Terms of Service
 - ✅ Impressum (German legal requirement)
+- ✅ All pages bilingual (German & English)
 
 ## Development Workflow
 
 ### Setup New Environment
 
 ```bash
-cd client
+git clone <repository-url>
+cd human-origin-content
 npm install
 cp .env.example .env
 npx prisma generate
@@ -369,7 +539,7 @@ npm start        # Run production build
 
 ```bash
 # Database
-DATABASE_URL="file:./database/cho.db"
+DATABASE_URL="file:./database/hoc.db"
 
 # NextAuth (future)
 NEXTAUTH_URL="http://localhost:3000"
@@ -540,8 +710,8 @@ out/
 
 # Database
 *.db
-client/prisma/database/
-client/prisma/migrations/
+prisma/database/
+prisma/migrations/
 
 # Environment
 .env

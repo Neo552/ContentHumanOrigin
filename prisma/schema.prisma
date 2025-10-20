@@ -1,0 +1,109 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  password          String    // hashed with bcryptjs
+  emailVerified     DateTime?  // Timestamp when email was verified (null = not verified)
+  verificationToken String?  // for email verification
+  role              UserRole  @default(registered)  // User role in the system
+  manifestSignedAt  DateTime?  // Timestamp when user signed the HOC manifest
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  verificationRequest   VerificationRequest?
+
+  @@map("users")
+}
+
+enum UserRole {
+  registered  // Just registered, can read manifest
+  member      // Signed manifest, can apply for verification
+  verified    // Paid + approved, can use badge
+  admin       // Full administrative access
+}
+
+model VerificationRequest {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Step 1: Basic Info
+  artistName    String
+  contentType   String  // YouTuber, Author, Podcaster, etc.
+
+  // Step 2: Content & Portfolio
+  topics        String  // JSON array of topics/niches
+  portfolioLinks String  // JSON array of portfolio URLs
+  contentExamples String // JSON array of 3-5 best work examples
+
+  // Step 3: AI Transparency
+  aiUsageDescription String?  // How they use AI
+  aiTools           String  // JSON array of AI tools
+
+  // Step 4: Verification (Private)
+  realName      String
+  verificationProof String?  // Link to social media mention or other proof
+
+  // Badge (generated after approval)
+  badgeId       String?  @unique  // e.g. "HOC-2024-A1B2C3"
+
+  // Stripe
+  stripeCustomerId    String?
+  stripeSubscriptionId String?
+  subscriptionStatus   String?  // active, canceled, past_due
+
+  // Admin Review
+  status        VerificationStatus @default(PENDING)
+  reviewNotes   String?
+  reviewedAt    DateTime?
+  reviewedBy    String?
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@map("verification_requests")
+}
+
+enum VerificationStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+}
+
+model CreatorProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+
+  // Public Information
+  artistName    String
+  contentType   String
+  topics        String  // JSON array
+  portfolioLinks String  // JSON array
+  aiUsageDescription String?
+  aiTools       String  // JSON array
+
+  // Badge Information
+  badgeId       String   @unique
+  embedCode     String
+
+  // Stats
+  verified      Boolean  @default(false)
+  verifiedAt    DateTime?
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@map("creator_profiles")
+}

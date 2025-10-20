@@ -1,4 +1,4 @@
-# Content Human Origin (CHO)
+# Human Origin Content (HOC)
 
 **Make human quality work visible. Stand out from AI mass production.**
 
@@ -6,7 +6,7 @@ Certification platform for creators who want to distinguish their human-created 
 
 ## 🎯 About the Project
 
-**Content Human Origin** (contenthubhumanorigin.org) is an **independent, transparent non-profit initiative** that provides artists and content creators with a credible badge/label to clearly distinguish their human-created content from AI mass products.
+**Human Origin Content** (humanorigincontent.org) is an **independent, transparent non-profit initiative** that provides artists and content creators with a credible badge/label to clearly distinguish their human-created content from AI mass products.
 
 ### Mission
 
@@ -21,7 +21,7 @@ Certification platform for creators who want to distinguish their human-created 
 - 🔓 **Independent**: No commercial interests, no investors
 - 👥 **Community-driven**: The community decides on standards
 
-### The CHO Manifest
+### The HOC Manifest
 
 - ✅ All rights to the work remain with the artist
 - ✅ AI usage is openly and honestly communicated
@@ -45,23 +45,22 @@ Certification platform for creators who want to distinguish their human-created 
 ## 📁 Project Structure
 
 ```
-content-human-origin/
-└── client/                    # Full-Stack Next.js App
-    ├── src/
-    │   ├── app/              # Next.js App Router
-    │   │   ├── [locale]/     # Internationalized routes
-    │   │   └── api/          # (minimal, using Server Actions instead)
-    │   ├── actions/          # Server Actions
-    │   ├── components/       # React Components
-    │   ├── lib/             # Utilities & Prisma Client
-    │   └── types/           # TypeScript types
-    ├── prisma/
-    │   ├── schema.prisma    # Database schema
-    │   └── database/        # SQLite database (gitignored)
-    ├── messages/            # i18n translations
-    │   ├── de.json
-    │   └── en.json
-    └── public/              # Static assets
+human-origin-content/          # Full-Stack Next.js App
+├── src/
+│   ├── app/              # Next.js App Router
+│   │   ├── [locale]/     # Internationalized routes
+│   │   └── api/          # (minimal, using Server Actions instead)
+│   ├── actions/          # Server Actions
+│   ├── components/       # React Components
+│   ├── lib/             # Utilities & Prisma Client
+│   └── types/           # TypeScript types
+├── prisma/
+│   ├── schema.prisma    # Database schema
+│   └── database/        # SQLite database (gitignored)
+├── messages/            # i18n translations
+│   ├── de.json
+│   └── en.json
+└── public/              # Static assets
 ```
 
 ## 🛠️ Setup
@@ -76,7 +75,7 @@ content-human-origin/
 1. **Clone repository**
 ```bash
 git clone <repository-url>
-cd content-human-origin/client
+cd human-origin-content
 ```
 
 2. **Install dependencies**
@@ -167,7 +166,7 @@ Add new translation keys to both files to maintain parity.
 See `.env.example` for required environment variables.
 
 Key variables:
-- `DATABASE_URL` - SQLite database path (default: `file:./database/cho.db`)
+- `DATABASE_URL` - SQLite database path (default: `file:./database/hoc.db`)
 - `NEXTAUTH_URL` - For future auth implementation
 - `NEXTAUTH_SECRET` - For future auth implementation
 - Stripe keys - For future payment implementation

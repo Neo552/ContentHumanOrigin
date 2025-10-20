@@ -32,8 +32,8 @@ dist/
 *.db-journal
 *.db-shm
 *.db-wal
-client/prisma/database/
-client/prisma/migrations/
+prisma/database/
+prisma/migrations/
 
 # Logs
 logs/
@@ -42,6 +42,12 @@ logs/
 # Testing
 coverage/
 .nyc_output/
+
+# TypeScript
+*.tsbuildinfo
+
+# Vercel
+.vercel
 
 # Misc
 .temp/
